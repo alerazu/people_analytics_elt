@@ -1,0 +1,28 @@
+# Despliegue manual a BigQuery. Se lanza desde la pestaña Actions
+# ("Run workflow") y solo si la CI de main está en verde.
+# Requiere configurar en el repositorio:
+#   - Variable GCP_PROJECT: id del proyecto de Google Cloud
+#   - Secreto GCP_SA_KEY: llave JSON de una cuenta de servicio con los roles
+#     BigQuery Data Editor y BigQuery Job User
+name: Desplegar en BigQuery
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar
+        run: pip install -e ".[dev,bigquery]"
+      - name: Tests antes de desplegar
+        run: pytest -q
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - name: Ejecutar pipeline en BigQuery
+        run: rrhh-pipeline ejecutar --target bigquery --project "${{ vars.GCP_PROJECT }}"
